@@ -1,0 +1,6 @@
+numpy
+pyyaml
+trimesh
+matplotlib
+scipy
+torch

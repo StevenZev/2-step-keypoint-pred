@@ -1,0 +1,86 @@
+experiment:
+  name: knee_right_keypoint_head_ft_entropy
+  output_dir: outputs/knee_right_keypoint_head_ft_entropy
+  seed: 42
+
+hardware:
+  device: cuda
+  num_workers: 4
+  pin_memory: true
+
+init:
+  model_checkpoint: outputs/knee_right_geodesic_full_softB_seedknn_ft/best_model.pt
+
+mesh_processing:
+  raw_mesh_dir: dataset_right_subset/stl_files
+  processed_dir: data/processed_pc_right_geo_knn
+  splits_dir: data/splits_right_geo
+  stl_extension: .stl
+  sample_raw_points: 200000
+  target_point_count: 30000
+  mirror_left_class: null
+  mirror_axis: x
+  rotation_aug_degrees: 10
+  preprocess_workers: 4
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  splits_seed: 2025
+  region_metric: geodesic
+  region_graph_k: 15
+  save_knn_graph: true
+
+network:
+  num_keypoints: 1
+  selected_keypoints: [0]
+  prd:
+    input_dim: 6
+    base_channels: 80
+    radii:
+      - [0.01, 32]
+      - [0.02, 64]
+      - [0.04, 128]
+    radii_level2:
+      - [0.02, 32]
+      - [0.04, 64]
+      - [0.08, 128]
+    feature_dims: [128, 256, 512]
+  keypoint_head:
+    region_select: seed_knn
+    region_seed_topk: 5
+    k_region: 100
+    tnet_feature_dim: 3
+    hidden_dims: [80, 128, 192]
+    residual_dim: 128
+
+training:
+  batch_size: 4
+  num_epochs: 
+  prd_warmup_epochs: 0
+  freeze_prd: true
+  optimizer:
+    name: adam
+    lr: 0.0001
+    weight_decay: 0.0005
+  scheduler:
+    name: cosine
+    min_lr: 0.00002
+  label_ramp:
+    start_epoch: 0
+    end_epoch: 30
+    min_teacher_prob: 0.3
+  use_amp: true
+
+loss_weights:
+  prd_ce: 0.0
+  prd_dice: 0.0
+  prd_penalty: 0.0
+  prd_spatial: 0.0
+  prd_class_weights: [0.2, 1.6]
+  prd_ignore_background: false
+  keypoint_l2: 2.0
+  keypoint_entropy: 0.02
+
+eval:
+  sdr_thresholds: [0.02, 0.05, 0.1]
+  histogram_bins: 40

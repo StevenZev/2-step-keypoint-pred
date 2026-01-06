@@ -1,0 +1,76 @@
+experiment:
+  name: knee_right_geodesic_prd
+  output_dir: outputs/knee_right_geodesic_prd
+  seed: 42
+
+hardware:
+  device: cuda
+  num_workers: 4
+  pin_memory: true
+
+mesh_processing:
+  raw_mesh_dir: dataset_right_subset/stl_files
+  processed_dir: data/processed_pc_right_geo
+  splits_dir: data/splits_right_geo
+  stl_extension: .stl
+  sample_raw_points: 200000
+  target_point_count: 30000  # lighter for geodesic labeling speed
+  mirror_left_class: null  # right-only subset; no mirroring
+  mirror_axis: x
+  rotation_aug_degrees: 10
+  preprocess_workers: 4
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  splits_seed: 2025
+  region_metric: geodesic
+  region_graph_k: 15  # neighbors for k-NN graph used in geodesic labeling
+
+network:
+  num_keypoints: 1  # overridden by selected_keypoints length
+  selected_keypoints: [0]  # knee center only
+  prd:
+    input_dim: 6
+    base_channels: 72
+    radii:
+      - [0.01, 32]
+      - [0.02, 64]
+      - [0.04, 128]
+    radii_level2:
+      - [0.02, 32]
+      - [0.04, 64]
+      - [0.08, 128]
+    feature_dims: [128, 192, 256]
+  keypoint_head:
+    k_region: 30  # tighter regions for right-only data
+    tnet_feature_dim: 3
+    hidden_dims: [72, 128, 192]
+    residual_dim: 128
+
+training:
+  batch_size: 4
+  num_epochs: 90
+  prd_warmup_epochs: 90  # PRD-only stage
+  optimizer:
+    name: adam
+    lr: 0.001
+    weight_decay: 0.0005
+  scheduler:
+    name: cosine
+    min_lr: 0.00005
+  label_ramp:
+    start_epoch: 200  # beyond run length; keep teacher forcing on
+    end_epoch: 200
+    min_teacher_prob: 1.0
+
+loss_weights:
+  prd_ce: 2.0
+  prd_dice: 1.0
+  prd_penalty: 0.0
+  prd_class_weights: [0.02, 1.5]  # background, knee-center
+  prd_ignore_background: true
+  keypoint_l2: 0.0  # disable keypoint loss for PRD-only tuning
+
+eval:
+  sdr_thresholds: [0.02, 0.05, 0.1]
+  histogram_bins: 40

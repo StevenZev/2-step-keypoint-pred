@@ -1,0 +1,94 @@
+eval:
+  histogram_bins: 40
+  sdr_thresholds:
+  - 0.02
+  - 0.05
+  - 0.1
+experiment:
+  name: knee_keypoint_0_3_4_full_softA
+  output_dir: outputs/knee_keypoint_0_3_4_full_softA
+  seed: 42
+hardware:
+  device: cuda
+  num_workers: 0
+  pin_memory: false
+init:
+  model_checkpoint: outputs/knee_keypoint_0_3_4_full_finetune/best_model.pt
+  prd_checkpoint: outputs/knee_regions_0_3_4_prd/best_model.pt
+loss_weights:
+  keypoint_l2: 2.0
+  prd_ce: 1.5
+  prd_class_weights:
+  - 0.05
+  - 1.5
+  - 1.5
+  - 1.5
+  prd_dice: 1.0
+  prd_ignore_background: true
+  prd_penalty: 0.0
+mesh_processing:
+  mirror_axis: x
+  mirror_left_class: knee_left
+  preprocess_workers: 1
+  processed_dir: data/processed_pc
+  raw_mesh_dir: dataset_processed/stl_files
+  rotation_aug_degrees: 10
+  sample_raw_points: 200000
+  splits_dir: data/splits
+  splits_seed: 1337
+  stl_extension: .stl
+  target_point_count: 60000
+  test_split: 0.15
+  train_split: 0.7
+  val_split: 0.15
+network:
+  keypoint_head:
+    hidden_dims:
+    - 80
+    - 128
+    - 192
+    k_region: 50
+    residual_dim: 128
+    tnet_feature_dim: 3
+  num_keypoints: 5
+  prd:
+    base_channels: 80
+    feature_dims:
+    - 128
+    - 256
+    - 512
+    input_dim: 6
+    radii:
+    - - 0.01
+      - 32
+    - - 0.02
+      - 64
+    - - 0.04
+      - 128
+    radii_level2:
+    - - 0.02
+      - 32
+    - - 0.04
+      - 64
+    - - 0.08
+      - 128
+  selected_keypoints:
+  - 0
+  - 3
+  - 4
+training:
+  batch_size: 4
+  label_ramp:
+    end_epoch: 60
+    min_teacher_prob: 0.2
+    start_epoch: 15
+  num_epochs: 120
+  optimizer:
+    lr: 0.0005
+    name: adam
+    weight_decay: 0.0005
+  prd_warmup_epochs: 10
+  scheduler:
+    min_lr: 5.0e-05
+    name: cosine
+  use_amp: true
